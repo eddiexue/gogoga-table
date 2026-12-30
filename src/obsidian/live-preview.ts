@@ -875,6 +875,47 @@ export function livePreviewTables(factory: TableHostFactory): Extension {
     return true;
   };
   /**
+   * 表格是一整块替换装饰，光标不能停在里面（keepCursorOut 会把它挪出去）。
+   * 表格下一行按 ↑：默认移动落进表格区，又被挪回表格下面，看起来按了没反应；
+   * 这里直接跳到表格上一行（尽量保持列）。表格上一行（空行）按 ↓ 同理跳到表格下一行
+   */
+  const arrowAcrossTable = Prec.highest(
+    keymap.of([
+      {
+        key: "ArrowUp",
+        run: (view) => {
+          if (!factory.enabled() || !view.state.field(editorLivePreviewField, false)) return false;
+          const sel = view.state.selection;
+          if (sel.ranges.length !== 1 || !sel.main.empty) return false;
+          const doc = view.state.doc;
+          const line = doc.lineAt(sel.main.head);
+          const n = line.number - 1;
+          const block = findTables(docLines(doc), { quotes: true }).find((b) => b.stop === n);
+          if (!block || block.start <= 0) return false;
+          const above = doc.line(block.start);
+          view.dispatch({ selection: { anchor: above.from + Math.min(sel.main.head - line.from, above.length) }, scrollIntoView: true, userEvent: "select" });
+          return true;
+        },
+      },
+      {
+        key: "ArrowDown",
+        run: (view) => {
+          if (!factory.enabled() || !view.state.field(editorLivePreviewField, false)) return false;
+          const sel = view.state.selection;
+          if (sel.ranges.length !== 1 || !sel.main.empty) return false;
+          const doc = view.state.doc;
+          const line = doc.lineAt(sel.main.head);
+          if (line.text.trim() !== "") return false;
+          const n = line.number - 1;
+          const block = findTables(docLines(doc), { quotes: true }).find((b) => b.start === n + 1);
+          if (!block || block.stop >= doc.lines) return false;
+          view.dispatch({ selection: { anchor: doc.line(block.stop + 1).from }, scrollIntoView: true, userEvent: "select" });
+          return true;
+        },
+      },
+    ]),
+  );
+  /**
    * 编辑器默认会把表格下一行接到表格最后一行（或注释）后面、把上一行接上表头，改坏表格。
    * 改成像 Notion 删块：先选中整张表，再按一次删表（B 站反馈「删除表格蛮麻烦」）
    */
@@ -884,7 +925,7 @@ export function livePreviewTables(factory: TableHostFactory): Extension {
       { key: "Delete", run: (view) => selectTableBeside(view, false) },
     ]),
   );
-  return [field, keepCursorOut, blockReformat, revealListener, rowListener, nativeCellListener, captionSync, capInsetField, capAlign, deleteBeside];
+  return [field, keepCursorOut, blockReformat, revealListener, rowListener, nativeCellListener, captionSync, capInsetField, capAlign, deleteBeside, arrowAcrossTable];
 }
 
 /** 文档里 [from, to] 这几行当成一张表解析，连同每行前面的缩进和 >（解析不了返回 null） */
