@@ -29,9 +29,9 @@ test("#17 顶上来的那一行原来和下面合并着：合并拆开（不横�
   assert.equal(n.meta.merge, undefined);
 });
 
-test("#17 正文不到两行时不删（和删正文的行一样，正文至少留一行，合计行不算）", () => {
+test("#17 只有一行正文时删表头：正文顶上来，只剩表头；有合计行时正文不到两行不删", () => {
   const one = T([["名称", "数量"], ["苹果", "3"]]);
-  assert.equal(deleteRow(one, 0), one);
+  assert.deepEqual(deleteRow(one, 0).cells, [["苹果", "3"]]);
   const withTotal = setCalc(T([["名称", "数量"], ["苹果", "3"]]), 1, "sum");
   assert.equal(deleteRow(withTotal, 0), withTotal);
   const two = setCalc(T([["名称", "数量"], ["苹果", "3"], ["梨", "5"]]), 1, "sum");

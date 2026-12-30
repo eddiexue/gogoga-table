@@ -134,14 +134,18 @@ test("插入行：底色跟着往下挪", () => {
   assert.equal(t.cells.length, 3);
 });
 
-test("删行：这一行的底色去掉，下面的往上挪；最后一行数据删不掉；正文两行以上时表头能删、下一行顶上来（#17）", () => {
+test("删行：这一行的底色去掉，下面的往上挪；能删到只剩表头；表头能删、下一行顶上来（#17）", () => {
   const t = setBg(load(BASIC), [{ r: 1, c: 0 }, { r: 2, c: 1 }], "red");
   const n = deleteRow(t, 1);
   assert.deepEqual(n.cells.map((r) => r[0]), ["方案", "专业"]);
   assert.deepEqual(n.meta.bg, { B2: "red" });
   assert.deepEqual(deleteRow(t, 0).cells[0], t.cells[1]);
-  assert.equal(deleteRow(n, 0), n);
-  assert.equal(deleteRow(n, 1), n);
+  // 表头 + 一行数据：删数据行只剩表头；删表头时数据行顶上来当表头
+  assert.deepEqual(deleteRow(n, 1).cells, [n.cells[0]]);
+  assert.deepEqual(deleteRow(n, 0).cells, [n.cells[1]]);
+  // 只剩一行时再删不动
+  const only = deleteRow(n, 1);
+  assert.equal(deleteRow(only, 0), only);
 });
 
 test("插入列：对齐、列宽、底色都跟着挪", () => {

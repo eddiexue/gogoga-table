@@ -167,12 +167,13 @@ export function insertRow(t: Table, at: number): Table {
   return n;
 }
 
-/** 删第 r 行；第一行表头和最后一行数据删不掉（至少留一行数据）。删的是表头区的行，表头跟着少一行 */
+/** 删第 r 行；可以删到只剩表头（整张表至少留一行）。删的是表头区的行，表头跟着少一行 */
 export function deleteRow(t: Table, r: number): Table {
   const h = headRows(t);
   if (r === 0 && h === 1) return deleteFirstHeadRow(t);
-  // 没有表头：哪一行都能删（下一行顶上去当 Markdown 的表头行），至少留一行
-  if (r < 0 || r >= rowCount(t) || (r >= h && rowCount(t) - h <= 1)) return t;
+  // 单行表头时最后一行数据也能删（只剩表头，仍是合法的 Markdown 表格）；多行表头仍至少留一行数据；
+  // 没有表头时下一行顶上去当表头行。整张表至少留一行
+  if (r < 0 || r >= rowCount(t) || rowCount(t) <= 1 || (h > 1 && r >= h && rowCount(t) - h <= 1)) return t;
   const n = cloneTable(t);
   if (r < h) withHead(n, h - 1);
   if (hasTotal(t) && r === rowCount(t) - 1) delete n.meta.calc;
@@ -185,12 +186,12 @@ export function deleteRow(t: Table, r: number): Table {
 
 /**
  * 删掉唯一的表头行（gogoga-table#17：从别处复制来的表第一行常是空的）：下一行变成表头。
- * 和删正文的行一样，正文至少留一行（不算合计行）：正文不到两行时不删；
+ * 正文至少要有一行才能顶上来当表头（结果可以只剩表头）；有合计行时正文不到两行不删（免得只剩表头和合计行）；
  * 顶上来以后会横跨表头和正文的合并拆开（字留在各格里）
  */
 function deleteFirstHeadRow(t: Table): Table {
   const body = rowCount(t) - 1 - (hasTotal(t) ? 1 : 0);
-  if (body < 2) return t;
+  if (body < (hasTotal(t) ? 2 : 1)) return t;
   const n = cloneTable(t);
   n.cells.splice(0, 1);
   remapCells(n.meta, (rr, c) => (rr === 0 ? null : [rr - 1, c]));

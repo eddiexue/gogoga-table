@@ -1292,7 +1292,7 @@ export class TableEditor {
           this.apply(n, { r: 0, c: p.c });
           return true;
         }
-        if (r.r1 < firstMovable(tb) || rowCount(tb) - rows < 2) return false;
+        if (r.r1 < firstMovable(tb) || rowCount(tb) - rows < 1) return false;
         if (deleteRow(tb, r.r2) === tb) return false;
         let n = tb;
         for (let i = r.r2; i >= r.r1; i--) n = deleteRow(n, i);
@@ -7067,7 +7067,7 @@ export class TableEditor {
       })(),
       { separator: true },
       // 选中了好几行时和插入一样按选区来
-      this.isMulti() ? this.deleteItems(p)[0] : { title: p.r < firstMovable(tb) ? t("deleteHeadRow") : t("deleteRow"), icon: "trash-2", danger: true, disabled: deleteRow(tb, p.r) === tb, run: () => this.apply(deleteRow(tb, p.r), { r: Math.min(p.r, rowCount(tb) - 2), c: p.c }) },
+      this.isMulti() ? this.deleteItems(p)[0] : { title: p.r < firstMovable(tb) ? t("deleteHeadRow") : t("deleteRow"), icon: "trash-2", danger: true, disabled: deleteRow(tb, p.r) === tb, run: () => this.apply(deleteRow(tb, p.r), { r: Math.max(0, Math.min(p.r, rowCount(tb) - 2)), c: p.c }) },
     ];
   }
 
@@ -7285,7 +7285,7 @@ export class TableEditor {
   }
 
   /**
-   * 删除行 / 列：选区跨了几行（几列）就一次删几行（#4）；至少留下表头和一行、一列。
+   * 删除行 / 列：选区跨了几行（几列）就一次删几行（#4）；可以删到只剩表头，至少留一列。
    * 只选着表头那一行时也能删，下一行变成表头（#17）；选了好几行时表头还是删不了
    */
   private deleteItems(p: Pos): MenuItem[] {
@@ -7299,7 +7299,7 @@ export class TableEditor {
         title: rows > 1 ? t("deleteRows").replace("{n}", String(rows)) : r.r1 < firstMovable(tb) ? t("deleteHeadRow") : t("deleteRow"),
         icon: "trash-2",
         danger: true,
-        disabled: rows === 1 ? deleteRow(tb, r.r1) === tb : r.r1 < firstMovable(tb) || rowCount(tb) - rows < 2 || deleteRow(tb, r.r2) === tb,
+        disabled: rows === 1 ? deleteRow(tb, r.r1) === tb : r.r1 < firstMovable(tb) || rowCount(tb) - rows < 1 || deleteRow(tb, r.r2) === tb,
         run: () => this.runCommand("delete-row"),
       },
       {
